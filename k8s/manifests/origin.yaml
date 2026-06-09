@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: origin
+  namespace: varnish-prototype
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: origin
+  template:
+    metadata:
+      labels:
+        app: origin
+    spec:
+      containers:
+        - name: origin
+          image: varnish-k8s-origin:local
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: CONTENT_API_URL
+              value: http://content-api:8081
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: origin
+  namespace: varnish-prototype
+spec:
+  selector:
+    app: origin
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

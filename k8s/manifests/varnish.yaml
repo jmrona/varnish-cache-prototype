@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: varnish
+  namespace: varnish-prototype
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: varnish
+  template:
+    metadata:
+      labels:
+        app: varnish
+    spec:
+      containers:
+        - name: varnish
+          image: varnish:7.5
+          command:
+            - varnishd
+          args:
+            - -F
+            - -f
+            - /etc/varnish/default.vcl
+            - -s
+            - malloc,256m
+            - -a
+            - :6081
+          ports:
+            - containerPort: 6081
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 6081
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: varnish-vcl
+              mountPath: /etc/varnish/default.vcl
+              subPath: default.vcl
+              readOnly: true
+      volumes:
+        - name: varnish-vcl
+          configMap:
+            name: varnish-vcl
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: varnish
+  namespace: varnish-prototype
+spec:
+  type: ClusterIP
+  selector:
+    app: varnish
+  ports:
+    - name: http
+      port: 6081
+      targetPort: 6081
