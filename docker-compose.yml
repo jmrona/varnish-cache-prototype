@@ -1,0 +1,41 @@
+services:
+  varnish:
+    image: varnish:7.5
+    command: varnishd -F -f /etc/varnish/default.vcl -s malloc,256m -a :6081
+    ports:
+      - "6081:6081"
+    volumes:
+      - ./varnish/default.vcl:/etc/varnish/default.vcl:ro
+    depends_on:
+      - origin
+
+  origin:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install --no-package-lock && npm start"
+    environment:
+      PORT: "8080"
+      CONTENT_API_URL: http://content-api:8081
+    ports:
+      - "${ORIGIN_HOST_PORT:-8080}:8080"
+    volumes:
+      - ./origin:/app
+      - origin_node_modules:/app/node_modules
+    depends_on:
+      - content-api
+
+  content-api:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm install --no-package-lock && npm start"
+    environment:
+      PORT: "8081"
+    ports:
+      - "${CONTENT_API_HOST_PORT:-8081}:8081"
+    volumes:
+      - ./content-api:/app
+      - content_api_node_modules:/app/node_modules
+
+volumes:
+  origin_node_modules:
+  content_api_node_modules:
