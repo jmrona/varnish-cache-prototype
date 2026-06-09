@@ -4,6 +4,8 @@ Small Docker Compose prototype for learning Varnish as an edge cache in front of
 
 For a repeatable command-by-command test plan, see [`TESTING.md`](./TESTING.md).
 
+For a local Kubernetes version of the same idea, see [`k8s/README.md`](./k8s/README.md).
+
 ## Services
 
 | Service | URL | Purpose |
